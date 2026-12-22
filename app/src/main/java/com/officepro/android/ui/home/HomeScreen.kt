@@ -46,7 +46,7 @@ fun HomeScreen(onSettings: () -> Unit, docs: List<DocFile>, onOpen: (DocFile) ->
         shown.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { m ->
-                    Card(onClick = { info = m.name to "Fitur ini belum tersedia. Direncanakan pada Fase ${m.phase}." },
+                    Card(onClick = { if (m.name == "PDF") onFiles() else info = m.name to "Fitur ini belum tersedia. Direncanakan pada Fase ${m.phase}." },
                         modifier = Modifier.weight(1f)) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {

@@ -22,6 +22,14 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var message by mutableStateOf<String?>(null)
 
+    var reading by mutableStateOf<DocFile?>(null)
+
+    fun showSaved(name: String) {
+        reload()
+        reading = files.firstOrNull { it.name == name }
+        message = "Disimpan sebagai $name"
+    }
+
     private fun reload() { files = repo.list() }
 
     fun import(uris: List<Uri>) {
@@ -38,7 +46,10 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
     fun favorite(doc: DocFile) { repo.toggleFavorite(doc); reload() }
     fun delete(doc: DocFile) { if (!repo.delete(doc)) message = "File gagal dihapus."; reload() }
 
-    fun open(doc: DocFile) { if (send(doc, Intent.ACTION_VIEW)) { repo.markOpened(doc); reload() } }
+    fun open(doc: DocFile) {
+        if (doc.file.extension.equals("pdf", true)) { repo.markOpened(doc); reload(); reading = doc }
+        else if (send(doc, Intent.ACTION_VIEW)) { repo.markOpened(doc); reload() }
+    }
     fun share(doc: DocFile) { send(doc, Intent.ACTION_SEND) }
 
     private fun send(doc: DocFile, action: String): Boolean = runCatching {
