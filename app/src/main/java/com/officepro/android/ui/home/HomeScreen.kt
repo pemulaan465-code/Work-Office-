@@ -1,5 +1,6 @@
 package com.officepro.android.ui.home
 
+import com.officepro.android.data.DocFile
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,7 +25,7 @@ private val menus = listOf(
 )
 
 @Composable
-fun HomeScreen(onSettings: () -> Unit) {
+fun HomeScreen(onSettings: () -> Unit, docs: List<DocFile>, onOpen: (DocFile) -> Unit, onFiles: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
     val shown = menus.filter { it.name.contains(query.trim(), ignoreCase = true) }
@@ -40,7 +41,7 @@ fun HomeScreen(onSettings: () -> Unit) {
             IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, "Pengaturan") }
         }
         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Cari menu") }, leadingIcon = { Icon(Icons.Default.Search, null) })
+            placeholder = { Text("Cari menu atau dokumen") }, leadingIcon = { Icon(Icons.Default.Search, null) })
         if (shown.isEmpty()) Text("Menu tidak ditemukan.")
         shown.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -63,7 +64,11 @@ fun HomeScreen(onSettings: () -> Unit) {
             }
         }
         Text("Dokumen terbaru", style = MaterialTheme.typography.titleMedium)
-        Text("Belum ada dokumen. Impor file tersedia pada Fase 2.")
+        val list = if (query.isBlank()) docs.filter { it.openedAt > 0 }.sortedByDescending { it.openedAt }.take(3)
+            else docs.filter { it.name.contains(query.trim(), ignoreCase = true) }
+        if (list.isEmpty()) Text("Belum ada dokumen untuk ditampilkan.")
+        list.forEach { doc -> OutlinedButton({ onOpen(doc) }, Modifier.fillMaxWidth()) { Text(doc.name, maxLines = 1) } }
+        TextButton(onClick = onFiles) { Text("Kelola dan impor dokumen") }
     }
     info?.let { (title, message) ->
         AlertDialog(onDismissRequest = { info = null }, title = { Text(title) }, text = { Text(message) },

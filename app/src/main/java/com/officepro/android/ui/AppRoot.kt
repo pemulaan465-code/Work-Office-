@@ -1,5 +1,9 @@
 package com.officepro.android.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.officepro.android.ui.files.FilesScreen
+import com.officepro.android.ui.files.FilesViewModel
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -43,6 +47,13 @@ fun AppRoot() {
         return
     }
 
+    val vm: FilesViewModel = viewModel()
+    BackHandler(enabled = tab != 0) { tab = 0 }
+    vm.message?.let { text ->
+        AlertDialog(onDismissRequest = { vm.message = null }, title = { Text("Perhatian") }, text = { Text(text) },
+            confirmButton = { TextButton(onClick = { vm.message = null }) { Text("Tutup") } })
+    }
+
     Scaffold(bottomBar = {
         NavigationBar {
             tabs.forEachIndexed { i, (label, icon) ->
@@ -54,10 +65,11 @@ fun AppRoot() {
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 0) HomeScreen(onSettings = { tab = 4 })
+            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 })
+            else if (tab == 1 || tab == 3) FilesScreen(vm, recentOnly = tab == 3)
             else Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tabs[tab].first, style = MaterialTheme.typography.headlineSmall)
-                Text(if (tab == 4) "Pengaturan dibuat pada Fase 8." else if (tab == 2) "Alat dibuat mulai Fase 3." else "Pengelola file dibuat pada Fase 2.")
+                Text(if (tab == 4) "Pengaturan dibuat pada Fase 8." else "Alat dibuat mulai Fase 3.")
                 TextButton(onClick = { tab = 0 }) { Text("Kembali ke Home") }
             }
         }
