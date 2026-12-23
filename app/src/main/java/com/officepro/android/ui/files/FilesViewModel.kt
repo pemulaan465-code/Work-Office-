@@ -1,6 +1,11 @@
 package com.officepro.android.ui.files
 
 import android.app.Application
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import android.content.Intent
 import android.net.Uri
 import android.webkit.MimeTypeMap
@@ -28,6 +33,46 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         reload()
         reading = files.firstOrNull { it.name == name }
         message = "Disimpan sebagai $name"
+    }
+
+    var scan by mutableStateOf<GmsDocumentScanningResult?>(null)
+    var unsaved = false
+
+    fun saveScan(asPdf: Boolean) {
+        val result = scan ?: return
+        scan = null
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        viewModelScope.launch {
+            busy = true
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    if (asPdf) repo.import(result.pdf!!.uri, "Scan $stamp.pdf")
+                    else result.pages!!.mapIndexed { i, page -> repo.import(page.imageUri, "Scan $stamp hal ${i + 1}.jpg") }
+                }.isSuccess
+            }
+            reload()
+            busy = false
+            message = if (saved) "Hasil scan tersimpan di Files." else "Hasil scan gagal disimpan."
+        }
+    }
+
+    fun openExternal(uri: Uri) {
+        viewModelScope.launch {
+            busy = true
+            val file = withContext(Dispatchers.IO) {
+                runCatching {
+                    val saved = repo.import(uri)
+                    if (saved.extension.equals("pdf", true)) saved
+                    else File(saved.parentFile, "${saved.name}.pdf").also { check(!it.exists() && saved.renameTo(it)) }
+                }.getOrNull()
+            }
+            reload()
+            busy = false
+            val doc = files.firstOrNull { it.name == file?.name }
+            if (doc == null) message = "PDF tidak bisa dibuka."
+            else if (reading != null && unsaved) message = "${doc.name} sudah diimpor. Simpan atau tutup dokumen ini dulu."
+            else open(doc)
+        }
     }
 
     private fun reload() { files = repo.list() }

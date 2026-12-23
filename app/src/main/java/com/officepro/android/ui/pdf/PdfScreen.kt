@@ -46,6 +46,8 @@ fun PdfScreen(vm: FilesViewModel, doc: DocFile) {
     var found by remember { mutableStateOf<List<Int>?>(null) }
     var marks by remember { mutableStateOf(prefs.getStringSet(doc.name, emptySet())!!.toSet()) }
 
+    LaunchedEffect(strokes.size) { vm.unsaved = strokes.isNotEmpty() }
+
     LaunchedEffect(page) {
         image = null
         try {

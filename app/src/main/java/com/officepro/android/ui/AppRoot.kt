@@ -3,6 +3,7 @@ package com.officepro.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.officepro.android.ui.pdf.PdfScreen
+import com.officepro.android.ui.scanner.rememberScanner
 import com.officepro.android.ui.files.FilesScreen
 import com.officepro.android.ui.files.FilesViewModel
 import androidx.compose.animation.core.Animatable
@@ -60,6 +61,8 @@ fun AppRoot() {
         return
     }
 
+    val scan = rememberScanner(vm)
+
     Scaffold(bottomBar = {
         NavigationBar {
             tabs.forEachIndexed { i, (label, icon) ->
@@ -71,11 +74,12 @@ fun AppRoot() {
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 })
+            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 }, scan)
             else if (tab == 1 || tab == 3) FilesScreen(vm, recentOnly = tab == 3)
             else Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tabs[tab].first, style = MaterialTheme.typography.headlineSmall)
                 Text(if (tab == 4) "Pengaturan dibuat pada Fase 8." else "Alat PDF ada di pembaca: buka file PDF dari Files.")
+                if (tab == 2) Button(onClick = scan) { Text("Scan dokumen") }
                 TextButton(onClick = { tab = 0 }) { Text("Kembali ke Home") }
             }
         }

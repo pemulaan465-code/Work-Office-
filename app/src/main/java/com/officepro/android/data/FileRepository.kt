@@ -19,26 +19,42 @@ class FileRepository(private val context: Context) {
             prefs.getLong("open:${it.name}", 0))
     }
 
-    fun import(uri: Uri) {
+    fun import(uri: Uri, preferredName: String? = null): File {
         val resolver = context.contentResolver
         val original = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         }
-        val name = (original ?: "dokumen").replace(Regex("[/\\\\]"), "_").trimStart('.').ifBlank { "dokumen" }
+        val name = (preferredName ?: original ?: "dokumen").replace(Regex("[/\\\\]"), "_").trimStart('.').ifBlank { "dokumen" }
         var target = File(dir, name)
         var i = 1
         while (target.exists()) target = File(dir, "(${i++}) $name")
-        val temp = File(dir, ".impor")
+        val temp = File.createTempFile(".impor", null, dir)
         try {
             val input = resolver.openInputStream(uri) ?: error("File tidak bisa dibaca")
             input.use { source -> temp.outputStream().use { source.copyTo(it) } }
-            check(temp.renameTo(target)) { "File tidak bisa disimpan" }
+            val same = File(dir, name)
+            if (same.isFile && same.length() == temp.length() && digest(same).contentEquals(digest(temp))) target = same
+            else check(temp.renameTo(target)) { "File tidak bisa disimpan" }
         } finally {
             temp.delete()
         }
         val download = uri.authority == "com.android.providers.downloads.documents" ||
             runCatching { DocumentsContract.getDocumentId(uri).startsWith("primary:Download") }.getOrDefault(false)
-        prefs.edit().putBoolean("dl:${target.name}", download).apply()
+        if (download) prefs.edit().putBoolean("dl:${target.name}", true).apply()
+        return target
+    }
+
+    private fun digest(file: File): ByteArray {
+        val sha = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                sha.update(buffer, 0, read)
+            }
+        }
+        return sha.digest()
     }
 
     fun toggleFavorite(doc: DocFile) = prefs.edit().putBoolean("fav:${doc.name}", !doc.favorite).apply()
