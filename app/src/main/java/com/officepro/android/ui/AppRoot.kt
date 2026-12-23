@@ -3,6 +3,8 @@ package com.officepro.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.officepro.android.ui.pdf.PdfScreen
+import com.officepro.android.ui.slides.SlidesScreen
+import com.officepro.android.ui.slides.SlidesViewModel
 import com.officepro.android.ui.excel.ExcelScreen
 import com.officepro.android.ui.excel.ExcelViewModel
 import com.officepro.android.ui.word.WordScreen
@@ -69,6 +71,7 @@ fun AppRoot() {
     val scan = rememberScanner(vm)
     val word: WordViewModel = viewModel()
     val excel: ExcelViewModel = viewModel()
+    val slides: SlidesViewModel = viewModel()
     vm.choosing?.let { doc ->
         AlertDialog(onDismissRequest = { vm.choosing = null }, title = { Text(doc.name) },
             text = {
@@ -77,6 +80,8 @@ fun AppRoot() {
                         TextButton(onClick = { vm.choosing = null; word.open(doc.file, vm) }) { Text("Edit sederhana di Office Pro") }
                     if (doc.file.extension.equals("xlsx", true))
                         TextButton(onClick = { vm.choosing = null; excel.open(doc.file, vm) }) { Text("Edit sederhana di Office Pro") }
+                    if (doc.file.extension.equals("pptx", true))
+                        TextButton(onClick = { vm.choosing = null; slides.open(doc.file, vm) }) { Text("Edit sederhana di Office Pro") }
                     TextButton(onClick = { vm.choosing = null; vm.openCollabora(doc) }) { Text("Buka di Collabora Office") }
                     TextButton(onClick = { vm.choosing = null; vm.openOther(doc) }) { Text("Aplikasi lain") }
                 }
@@ -89,6 +94,10 @@ fun AppRoot() {
         dismissButton = { TextButton(onClick = { vm.needCollabora = false }) { Text("Batal") } })
     if (excel.active && vm.reading == null) {
         Surface(Modifier.fillMaxSize()) { ExcelScreen(excel, vm) }
+        return
+    }
+    if (slides.active && vm.reading == null) {
+        Surface(Modifier.fillMaxSize()) { SlidesScreen(slides, vm) }
         return
     }
     if (word.active && vm.reading == null) {
@@ -112,7 +121,7 @@ fun AppRoot() {
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 }, scan, { converting = true }, { word.open(null, vm) }, { excel.open(null, vm) })
+            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 }, scan, { converting = true }, { word.open(null, vm) }, { excel.open(null, vm) }, { slides.open(null, vm) })
             else if (tab == 1 || tab == 3) FilesScreen(vm, recentOnly = tab == 3)
             else Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tabs[tab].first, style = MaterialTheme.typography.headlineSmall)
