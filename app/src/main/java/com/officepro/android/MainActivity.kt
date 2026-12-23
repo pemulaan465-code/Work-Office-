@@ -1,6 +1,7 @@
 package com.officepro.android
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.viewModels
 import com.officepro.android.ui.files.FilesViewModel
@@ -15,8 +16,14 @@ class MainActivity : ComponentActivity() {
     private val vm: FilesViewModel by viewModels()
 
     private fun receive(intent: Intent) {
-        if (intent.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        intent.data?.let { vm.openExternal(it) }
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        @Suppress("DEPRECATION")
+        val uri: Uri? = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND -> intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            else -> null
+        }
+        if (uri?.scheme == "content") vm.openExternal(uri)
     }
 
     override fun onNewIntent(intent: Intent) {

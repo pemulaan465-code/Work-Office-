@@ -75,6 +75,8 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun refresh() = reload()
+
     private fun reload() { files = repo.list() }
 
     fun import(uris: List<Uri>) {
