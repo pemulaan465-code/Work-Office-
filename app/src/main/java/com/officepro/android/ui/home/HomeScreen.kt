@@ -25,7 +25,7 @@ private val menus = listOf(
 )
 
 @Composable
-fun HomeScreen(onSettings: () -> Unit, docs: List<DocFile>, onOpen: (DocFile) -> Unit, onFiles: () -> Unit, onScan: () -> Unit, onConvert: () -> Unit) {
+fun HomeScreen(onSettings: () -> Unit, docs: List<DocFile>, onOpen: (DocFile) -> Unit, onFiles: () -> Unit, onScan: () -> Unit, onConvert: () -> Unit, onWord: () -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     var info by remember { mutableStateOf<Pair<String, String>?>(null) }
     val shown = menus.filter { it.name.contains(query.trim(), ignoreCase = true) }
@@ -46,7 +46,7 @@ fun HomeScreen(onSettings: () -> Unit, docs: List<DocFile>, onOpen: (DocFile) ->
         shown.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { m ->
-                    Card(onClick = { if (m.name == "PDF") onFiles() else if (m.name == "Scanner") onScan() else if (m.name == "Converter") onConvert() else info = m.name to "Fitur ini belum tersedia. Direncanakan pada Fase ${m.phase}." },
+                    Card(onClick = { if (m.name == "PDF") onFiles() else if (m.name == "Scanner") onScan() else if (m.name == "Converter") onConvert() else if (m.name == "Word") onWord() else if (m.phase == 6) info = m.name to "Impor file di Files, lalu ketuk untuk membukanya di Collabora Office. Editor sederhana belum tersedia." else info = m.name to "Fitur ini belum tersedia. Direncanakan pada Fase ${m.phase}." },
                         modifier = Modifier.weight(1f)) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {

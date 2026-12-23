@@ -75,6 +75,29 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    var choosing by mutableStateOf<DocFile?>(null)
+    var needCollabora by mutableStateOf(false)
+
+    fun openCollabora(doc: DocFile) {
+        val context = getApplication<Application>()
+        runCatching {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", doc.file)
+            val type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(doc.file.extension.lowercase()) ?: "*/*"
+            context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, type).setPackage("com.collabora.libreoffice")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
+        }.onSuccess { repo.markOpened(doc); reload() }.onFailure { needCollabora = true }
+    }
+
+    fun installCollabora() {
+        runCatching {
+            getApplication<Application>().startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.collabora.libreoffice"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { message = "Cari Collabora Office di toko aplikasi." }
+    }
+
+    fun openOther(doc: DocFile) { if (send(doc, Intent.ACTION_VIEW)) { repo.markOpened(doc); reload() } }
+
     fun refresh() = reload()
 
     private fun reload() { files = repo.list() }
@@ -95,6 +118,7 @@ class FilesViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(doc: DocFile) {
         if (doc.file.extension.equals("pdf", true)) { repo.markOpened(doc); reload(); reading = doc }
+        else if (doc.file.extension.lowercase() in listOf("doc", "docx", "xls", "xlsx", "ppt", "pptx")) choosing = doc
         else if (send(doc, Intent.ACTION_VIEW)) { repo.markOpened(doc); reload() }
     }
     fun share(doc: DocFile) { send(doc, Intent.ACTION_SEND) }

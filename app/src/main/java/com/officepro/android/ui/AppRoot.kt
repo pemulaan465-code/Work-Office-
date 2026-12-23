@@ -3,6 +3,8 @@ package com.officepro.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.officepro.android.ui.pdf.PdfScreen
+import com.officepro.android.ui.word.WordScreen
+import com.officepro.android.ui.word.WordViewModel
 import com.officepro.android.ui.converter.ConverterScreen
 import com.officepro.android.ui.scanner.rememberScanner
 import com.officepro.android.ui.files.FilesScreen
@@ -63,6 +65,27 @@ fun AppRoot() {
     }
 
     val scan = rememberScanner(vm)
+    val word: WordViewModel = viewModel()
+    vm.choosing?.let { doc ->
+        AlertDialog(onDismissRequest = { vm.choosing = null }, title = { Text(doc.name) },
+            text = {
+                Column {
+                    if (doc.file.extension.equals("docx", true))
+                        TextButton(onClick = { vm.choosing = null; word.open(doc.file, vm) }) { Text("Edit sederhana di Office Pro") }
+                    TextButton(onClick = { vm.choosing = null; vm.openCollabora(doc) }) { Text("Buka di Collabora Office") }
+                    TextButton(onClick = { vm.choosing = null; vm.openOther(doc) }) { Text("Aplikasi lain") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.choosing = null }) { Text("Batal") } })
+    }
+    if (vm.needCollabora) AlertDialog(onDismissRequest = { vm.needCollabora = false },
+        title = { Text("Collabora Office belum bisa dibuka") }, text = { Text("Pasang dulu aplikasi gratisnya, lalu coba lagi.") },
+        confirmButton = { TextButton(onClick = { vm.needCollabora = false; vm.installCollabora() }) { Text("Pasang") } },
+        dismissButton = { TextButton(onClick = { vm.needCollabora = false }) { Text("Batal") } })
+    if (word.active && vm.reading == null) {
+        Surface(Modifier.fillMaxSize()) { WordScreen(word, vm) }
+        return
+    }
     var converting by rememberSaveable { mutableStateOf(false) }
     if (converting && vm.reading == null) {
         Surface(Modifier.fillMaxSize()) { ConverterScreen(vm) { converting = false } }
@@ -80,7 +103,7 @@ fun AppRoot() {
         }
     }) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 }, scan, { converting = true })
+            if (tab == 0) HomeScreen({ tab = 4 }, vm.files, vm::open, { tab = 1 }, scan, { converting = true }, { word.open(null, vm) })
             else if (tab == 1 || tab == 3) FilesScreen(vm, recentOnly = tab == 3)
             else Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tabs[tab].first, style = MaterialTheme.typography.headlineSmall)
